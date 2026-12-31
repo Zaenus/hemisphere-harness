@@ -509,11 +509,17 @@ with `RIGHT_MODEL`, and supply the provider's key where it needs one.
 | `nvidia` | `https://integrate.api.nvidia.com/v1` | `NVIDIA_API_KEY` |
 | `xai` or `grok` | `https://api.x.ai/v1` | `XAI_API_KEY` |
 | `openrouter` | `https://openrouter.ai/api/v1` | `OPENROUTER_API_KEY` |
+| `cheaper-inference` | `https://api.cheaperinference.com/v1` | `CHEAPER_INFERENCE_API_KEY` |
+| `freeai` | `https://www.freeai.com/api/v1` | `FREEAI_API_KEY` |
 | `ollama` | `http://localhost:11434/v1` | none |
 | `lmstudio` | `http://localhost:1234/v1` | none |
 | `vllm` | `http://localhost:8000/v1` | none |
 | `llamacpp` | `http://localhost:8080/v1` | none |
 | `openai-compatible` | whatever `RIGHT_BASE_URL` says | `RIGHT_API_KEY`, if the server needs one |
+
+For Cheaper Inference or FreeAI, choose the preset explicitly, set `RIGHT_MODEL` to
+a chat model from its catalogue and clear `RIGHT_BASE_URL` and `RIGHT_API_KEY`.
+Both presets require their own key and endpoint. See [provider settings](https://github.com/Zaenus/hemisphere-harness/blob/main/docs/providers.md#how-the-endpoint-and-key-are-chosen).
 
 The left hemisphere is a decision model. Pick one with `LEFT_PROVIDER`.
 
@@ -606,6 +612,7 @@ Set these in the environment or in `.env`. All are optional.
 | `RIGHT_BASE_URL` | the provider's endpoint | Overrides the endpoint, for a proxy or a self-hosted server. |
 | `RIGHT_API_KEY` | unset | Overrides the provider's own key variable. Sent to whichever endpoint is in use. |
 | `OPENAI_API_KEY`, `NVIDIA_API_KEY`, `XAI_API_KEY`, `OPENROUTER_API_KEY` | unset | The provider's own key. Sent only to that provider's own endpoint. |
+| `CHEAPER_INFERENCE_API_KEY`, `FREEAI_API_KEY` | unset | Required by the corresponding preset. These two presets reject key and endpoint overrides. |
 | `RIGHT_TIMEOUT_S` | `120` | |
 | `RIGHT_TEMPERATURE` | unset | Sent only if set. |
 | `RIGHT_JSON_MODE` | `false` | Also send `response_format={"type": "json_object"}`. |
