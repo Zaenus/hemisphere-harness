@@ -18,6 +18,8 @@ python -m hemisphere_harness      # lists every provider available in this envir
 | `nvidia`, `nim` | `https://integrate.api.nvidia.com/v1` | `NVIDIA_API_KEY` |
 | `xai`, `grok` | `https://api.x.ai/v1` | `XAI_API_KEY` |
 | `openrouter` | `https://openrouter.ai/api/v1` | `OPENROUTER_API_KEY` |
+| `cheaper-inference` | `https://api.cheaperinference.com/v1` | `CHEAPER_INFERENCE_API_KEY` |
+| `freeai` | `https://www.freeai.com/api/v1` | `FREEAI_API_KEY` |
 | `ollama` | `http://localhost:11434/v1` | none |
 | `lmstudio`, `lm-studio` | `http://localhost:1234/v1` | none |
 | `vllm` | `http://localhost:8000/v1` | none |
@@ -72,6 +74,16 @@ RIGHT_API_KEY=...
 ```
 
 ### How the endpoint and key are chosen
+
+Choose `RIGHT_PROVIDER=cheaper-inference` or `RIGHT_PROVIDER=freeai` explicitly.
+Set the matching key above and choose a chat model from that service for `RIGHT_MODEL`.
+Clear `RIGHT_BASE_URL` and `RIGHT_API_KEY` when switching to either preset. Both
+chat and the model picker use only the service's own endpoint and key.
+The service and its upstream providers receive your prompt and step history.
+Check their data policies before sending sensitive context. Some upstream
+providers on [FreeAI](https://www.freeai.com/privacy) may use prompts for training.
+
+Other presets and custom endpoints follow these rules.
 
 - `RIGHT_BASE_URL`, if set, replaces the provider's endpoint.
 - `RIGHT_API_KEY`, if set, is the key that is sent, to whichever endpoint is in use.

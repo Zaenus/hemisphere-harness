@@ -52,6 +52,8 @@ FIELDS: tuple[Field, ...] = (
     Field("NVIDIA_API_KEY", "NVIDIA API key", "secret"),
     Field("XAI_API_KEY", "xAI API key", "secret"),
     Field("OPENROUTER_API_KEY", "OpenRouter API key", "secret"),
+    Field("CHEAPER_INFERENCE_API_KEY", "Cheaper Inference API key", "secret"),
+    Field("FREEAI_API_KEY", "FreeAI API key", "secret"),
     Field("ANTHROPIC_API_KEY", "Anthropic API key", "secret"),
     Field("GEMINI_API_KEY", "Gemini API key", "secret"),
     Field("RIGHT_EFFORT", "Effort", "choice", choices=("", "low", "medium", "high", "xhigh", "max"), help="For Claude: how hard the model works. Higher is slower and costs more; empty uses the model's default."),

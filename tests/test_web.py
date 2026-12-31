@@ -337,6 +337,40 @@ async def test_a_providers_key_is_sent_only_to_its_own_endpoint_when_listing(cle
     assert seen == [("api.openai.com", "Bearer sk-home"), ("proxy.example", None)]
 
 
+@pytest.mark.parametrize(
+    ("provider", "variable", "endpoint"),
+    [
+        ("cheaper-inference", "CHEAPER_INFERENCE_API_KEY", "https://api.cheaperinference.com/v1/models"),
+        ("freeai", "FREEAI_API_KEY", "https://www.freeai.com/api/v1/models"),
+    ],
+)
+async def test_fixed_endpoint_model_picker_protects_saved_and_draft_keys(clean_env, tmp_path, provider, variable, endpoint):
+    seen = []
+
+    def handler(request):
+        seen.append((str(request.url), request.headers["authorization"]))
+        return httpx.Response(200, json={"data": [{"id": "m"}]})
+
+    async with client(make_app(tmp_path, transport=httpx.MockTransport(handler))) as http:
+        saved = await http.put("/api/settings", headers=AUTH, json={variable: "saved-secret"})
+        listed = await http.get("/api/settings", headers=AUTH)
+        assert saved.status_code == 200 and "saved-secret" not in saved.text + listed.text
+        request = {"hemisphere": "right", "provider": provider}
+        draft = {**request, "api_key": "draft-secret"}
+        for body in (request, draft):
+            assert (await http.post("/api/models", headers=AUTH, json=body)).status_code == 200
+        proxy = "https://proxy.example/v1"
+        away = await http.post("/api/models", headers=AUTH, json={**draft, "base_url": proxy})
+        assert away.status_code == 400
+        for name, value in (("RIGHT_BASE_URL", proxy), ("RIGHT_API_KEY", "other-key"), ("HARNESS_LOCAL_ONLY", "true")):
+            clean_env.setenv(name, value)
+            for body in (request, draft):
+                refused = await http.post("/api/models", headers=AUTH, json=body)
+                assert refused.status_code == 400 and name in refused.text
+            clean_env.delenv(name)
+    assert seen == [(endpoint, "Bearer saved-secret"), (endpoint, "Bearer draft-secret")]
+
+
 async def test_an_unreachable_server_is_reported_not_raised(clean_env, tmp_path):
     def handler(request):
         raise httpx.ConnectError("refused", request=request)

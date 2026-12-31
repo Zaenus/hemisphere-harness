@@ -39,7 +39,7 @@ from ..errors import ConfigError, HarnessError
 from ..left import ExperimentalLLMLeft, MockLeftHemisphere
 from ..lookup import Searcher, searcher_from_settings
 from ..mcp_tools import toolbox_from_settings
-from ..providers import OLLAMA, build_left, build_right, left_providers, right_providers
+from ..providers import OLLAMA, build_left, build_right, fixed_endpoint_key, left_providers, right_providers
 from ..right import LLMRightHemisphere
 from ..schemas import ChoiceAnswer, ChoiceQuestion
 from ..tools import CompositeToolbox
@@ -513,6 +513,10 @@ async def _right_models(
     if not url:
         raise ApiError("This provider has no endpoint of its own. Enter a base URL.")
     # The same rule as building the hemisphere: a provider's own key goes only to its own endpoint.
+    if provider.fixed_endpoint:
+        if settings.harness_local_only:
+            local.require_local("listing models", url)
+        return await _openai_models(client, url, fixed_endpoint_key(settings, url, home, provider.api_key_env, api_key))
     key = api_key or (settings.right_api_key.get_secret_value() if settings.right_api_key else None)
     if key is None and provider.api_key_env and home and url.rstrip("/") == home.rstrip("/"):
         key = settings.env(provider.api_key_env)

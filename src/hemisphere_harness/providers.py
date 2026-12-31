@@ -44,6 +44,8 @@ class Provider(Generic[H]):
     settings: tuple[str, ...] = ()
     """The environment variables that configure it, most important first."""
     experimental: bool = False
+    fixed_endpoint: bool = False
+    """Use only this endpoint and its own key, including when listing models."""
 
 
 class Registry(Generic[H]):
@@ -68,6 +70,7 @@ class Registry(Generic[H]):
         api_key_env: str | None = None,
         settings: tuple[str, ...] = (),
         experimental: bool = False,
+        fixed_endpoint: bool = False,
     ) -> None:
         """Add a provider. Names are case-insensitive. Reusing a name needs replace=True.
 
@@ -82,7 +85,7 @@ class Registry(Generic[H]):
                 if key in self._providers or key in self._aliases:
                     raise ConfigError(f"a {self.kind}-hemisphere provider named '{key}' already exists")
         self._providers[name] = Provider(
-            name, build, summary, aliases, base_url, api_key_env, settings, experimental
+            name, build, summary, aliases, base_url, api_key_env, settings, experimental, fixed_endpoint
         )
         for alias in aliases:
             self._aliases[alias] = name
@@ -202,6 +205,20 @@ def _close_soon(hemisphere: RightHemisphere | LeftHemisphere) -> None:
         asyncio.run(hemisphere.aclose())
 
 
+def fixed_endpoint_key(
+    settings: Settings, url: str, home: str | None, variable: str | None, draft: str | None = None
+) -> str:
+    """Keep saved overrides from a previous provider out of chat and model discovery."""
+    if not home or not variable or url.rstrip("/") != home.rstrip("/"):
+        raise ConfigError("Clear RIGHT_BASE_URL for this preset. For a proxy, choose openai-compatible.")
+    if settings.right_api_key:
+        raise ConfigError(f"Clear RIGHT_API_KEY and set {variable} for this preset.")
+    key = (draft or settings.env(variable) or "").strip()
+    if not key:
+        raise ConfigError(f"This preset needs an API key: set {variable}")
+    return key
+
+
 def register_openai_compatible(
     name: str,
     base_url: str | None,
@@ -209,6 +226,7 @@ def register_openai_compatible(
     api_key_env: str | None = None,
     aliases: tuple[str, ...] = (),
     replace: bool = False,
+    fixed_endpoint: bool = False,
 ) -> None:
     """Register a right-hemisphere provider that speaks OpenAI's chat-completions protocol.
 
@@ -217,7 +235,8 @@ def register_openai_compatible(
     key. Pass base_url=None for a provider with no fixed endpoint, where RIGHT_BASE_URL
     must be set.
 
-    At build time RIGHT_BASE_URL and RIGHT_API_KEY override both. The key from
+    With fixed_endpoint=True the provider requires its own URL and its own key.
+    Otherwise RIGHT_BASE_URL and RIGHT_API_KEY override both. The key from
     `api_key_env` is sent only to `base_url` itself: point RIGHT_BASE_URL somewhere else
     and the provider's key stays home unless RIGHT_API_KEY says otherwise.
     """
@@ -231,7 +250,9 @@ def register_openai_compatible(
 
         api_key = settings.right_api_key.get_secret_value() if settings.right_api_key else None
         at_home = url.rstrip("/") == (base_url or "").rstrip("/")
-        if api_key is None and api_key_env and at_home:
+        if fixed_endpoint:
+            api_key = fixed_endpoint_key(settings, url, base_url, api_key_env)
+        elif api_key is None and api_key_env and at_home:
             api_key = settings.env(api_key_env)
             if api_key is None:
                 raise ConfigError(f"RIGHT_PROVIDER={name} needs an API key: set {api_key_env} or RIGHT_API_KEY")
@@ -259,6 +280,7 @@ def register_openai_compatible(
         base_url=base_url,
         api_key_env=api_key_env,
         settings=RIGHT_SETTINGS,
+        fixed_endpoint=fixed_endpoint,
     )
 
 
@@ -270,6 +292,8 @@ register_openai_compatible("openai", "https://api.openai.com/v1", api_key_env="O
 register_openai_compatible("nvidia", "https://integrate.api.nvidia.com/v1", api_key_env="NVIDIA_API_KEY", aliases=("nim",))
 register_openai_compatible("xai", "https://api.x.ai/v1", api_key_env="XAI_API_KEY", aliases=("grok",))
 register_openai_compatible("openrouter", "https://openrouter.ai/api/v1", api_key_env="OPENROUTER_API_KEY")
+register_openai_compatible("cheaper-inference", "https://api.cheaperinference.com/v1", api_key_env="CHEAPER_INFERENCE_API_KEY", fixed_endpoint=True)
+register_openai_compatible("freeai", "https://www.freeai.com/api/v1", api_key_env="FREEAI_API_KEY", fixed_endpoint=True)
 # Google's own OpenAI-compatible endpoint for Gemini.
 register_openai_compatible("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", api_key_env="GEMINI_API_KEY", aliases=("google",))
 
